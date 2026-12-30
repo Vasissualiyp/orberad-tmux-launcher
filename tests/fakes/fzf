@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""A stand-in for fzf: reads --bind, plays the keys of $FAKE_FZF_KEYS and logs what ran.
+
+FAKE_FZF_KEYS: keys separated by spaces; "go:TEXT" puts the cursor on the first row that holds
+TEXT; "type:TEXT" sets the search and runs the change binding. FAKE_FZF_LOG: one JSON line per
+event. A round of the picker takes the keys that are left."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+VERSION = os.environ.get("FAKE_FZF_VERSION", "0.76.0 (fake)")
+
+
+def log(**event):
+    path = os.environ.get("FAKE_FZF_LOG")
+    if path:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(event) + "\n")
+
+
+def split_actions(text):
+    """"a+b(c+d)+e:rest" as a list of (name, argument)."""
+    found, i = [], 0
+    while i < len(text):
+        match = re.compile(r"[a-z-]+").match(text, i)
+        if not match:
+            break
+        name, i, argument = match[0], match.end(), ""
+        if text[i : i + 1] == ":":
+            argument, i = text[i + 1 :], len(text)
+        elif text[i : i + 1] == "(":
+            depth, start = 1, i + 1
+            while depth and i + 1 < len(text):
+                i += 1
+                depth += {"(": 1, ")": -1}.get(text[i], 0)
+            argument, i = text[start:i], i + 1
+        found.append((name, argument))
+        i += 1  # the "+"
+    return found
+
+
+class Fzf:
+    def __init__(self, argv):
+        self.binds = {}
+        for flag, value in zip(argv, argv[1:]):
+            if flag == "--bind":
+                key, _, action = value.partition(":")
+                self.binds[key] = action
+        self.argv, self.query, self.pos, self.printed, self.rows = argv, "", 1, [], []
+        piped = not sys.stdin.isatty() and "FZF_DEFAULT_COMMAND" not in os.environ
+        if piped or "--expect=ctrl-r" in argv:
+            self.rows = sys.stdin.read().splitlines()
+        else:
+            self.rows = self.shell(os.environ["FZF_DEFAULT_COMMAND"]).splitlines()
+
+    def token(self):
+        row = self.rows[self.pos - 1] if 0 < self.pos <= len(self.rows) else ""
+        return row.split("\t")[0]
+
+    def shell(self, command):
+        command = command.replace("{+1}", f"'{self.token()}'").replace("{1}", f"'{self.token()}'")
+        env = dict(os.environ, FZF_QUERY=self.query, FZF_POS=str(self.pos), FZF_COLUMNS="160",
+                   FZF_LINES="40", FZF_SELECT_COUNT="0", FZF_MATCH_COUNT=str(len(self.rows)))
+        done = subprocess.run(["sh", "-c", command], env=env, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=30)
+        log(ran=command, out=done.stdout, code=done.returncode, err=done.stderr)
+        return done.stdout
+
+    def act(self, actions):
+        for name, argument in split_actions(actions):
+            if name == "transform":
+                self.act(self.shell(argument).strip())
+            elif name == "reload":
+                self.rows = self.shell(argument).splitlines()
+                self.pos = min(self.pos, max(1, len(self.rows)))
+            elif name in ("execute", "execute-silent", "preview"):
+                self.shell(argument)
+            elif name == "pos":
+                self.pos = int(argument)
+            elif name == "down":
+                self.pos = min(len(self.rows), self.pos + 1)
+            elif name == "up":
+                self.pos = max(1, self.pos - 1)
+            elif name == "print":
+                self.printed.append(argument)
+            elif name == "accept":
+                print("\n".join([*self.printed, self.rows[self.pos - 1]]))
+                sys.exit(0)
+            elif name == "abort":
+                sys.exit(130)
+            else:
+                log(action=name, argument=argument)
+
+
+def keys():
+    """The keys not yet played, kept in a file beside the log across rounds."""
+    state = os.environ["FAKE_FZF_LOG"] + ".keys"
+    if os.path.exists(state):
+        with open(state) as handle:
+            left = json.load(handle)
+    else:
+        left = os.environ.get("FAKE_FZF_KEYS", "").split()
+    while left:
+        key = left.pop(0)
+        with open(state, "w") as handle:
+            json.dump(left, handle)
+        yield key.replace("\\s", " ")
+
+
+def main():
+    argv = sys.argv[1:]
+    if argv == ["--version"]:
+        print(VERSION)
+        return 0
+    log(argv=argv, opts=os.environ.get("FZF_DEFAULT_OPTS"), key=bool(os.environ.get("FZF_API_KEY")))
+    fzf = Fzf(argv)
+    for key in keys():
+        if key.startswith("go:"):
+            fzf.pos = next(i for i, r in enumerate(fzf.rows, 1) if key[3:] in r)
+        elif key.startswith("type:"):
+            fzf.query = key[5:]
+            fzf.act(fzf.binds["change"])
+            fzf.act(fzf.binds.get("result", ""))
+        elif key == "enter" and key not in fzf.binds:
+            fzf.act("accept")
+        else:
+            fzf.act(fzf.binds[key])
+    return 130
+
+
+sys.exit(main())

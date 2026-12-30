@@ -1,0 +1,7 @@
+#!/bin/sh
+# Answers `clients -j` from $FAKE_HYPR_CLIENTS and writes down what else it is told.
+if [ -z "$FAKE_LOG" ]; then echo "hyprctl: blocked in tests" >&2; exit 97; fi
+if [ "$1" = clients ]; then cat "$FAKE_HYPR_CLIENTS"; exit; fi
+python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' hyprctl "$@" >> "$FAKE_LOG"
+[ "$1" = eval ] && exit "${FAKE_HYPR_EVAL:-0}"
+exit 0

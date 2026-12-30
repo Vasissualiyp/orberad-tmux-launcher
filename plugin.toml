@@ -1,0 +1,43 @@
+manifest = 1
+id = "tmux-launcher"
+name = "tmux launcher"
+version = "0.1.0"
+description = "Pick any tmux session or agent in the terminal, and open it or go to its window."
+license = "AGPL-3.0-or-later"
+
+[requires]
+core = ">=1.13,<2"
+
+
+[optional]
+command-bridge = ">=0.1"
+
+[python]
+dependencies = []
+
+[system]
+commands = [
+  { name = "tmux", reason = "lists and attaches the sessions of this machine", check = ["tmux", "-V"], optional = true },
+  { name = "fzf", reason = "draws the picker (0.54 or newer); list, attach and rename work without it", check = ["fzf", "--version"], optional = true },
+  { name = "kitty", reason = "opens a session in a window of its own", check = ["kitty", "--version"], optional = true },
+  { name = "hyprctl", reason = "focuses a window that already shows the session", check = ["hyprctl", "version"], optional = true },
+]
+services = []
+
+[uses]
+network = [
+  "the model server of [plugins.tmux-launcher.model] url, only when you set one",
+  "your other machines, through actl's transports and `ssh -t` for attaching",
+  "a loopback port on which fzf listens while the picker is open",
+]
+files = [
+  "a private run directory per open picker",
+  "<cache>/plugins/tmux-launcher (last reading, window list, focus log)",
+  "<state>/plugins/tmux-launcher (view choices, models you said yes to)",
+  "your art file and the model's key_file",
+  "/proc of your own processes, to find a window",
+]
+programs = ["tmux", "fzf", "kitty", "hyprctl", "ssh", "sh", "the program of open_command"]
+
+[entry]
+python = "actl_tmux_launcher:contributor"

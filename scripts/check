@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Repository checks. Needs an environment with agentctl-core and its dev tools installed
+# (uv pip install -e '../agentctl-core[dev]'); PYTHON names its interpreter (default python3).
+#   scripts/check lint | unit [ARGS] | e2e [ARGS] | fast (lint, unit)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PY=${PYTHON:-python3}
+
+run_lint() {
+  "$PY" -m ruff format --check .
+  "$PY" -m ruff check .
+}
+run_unit() { "$PY" -m pytest -q -m "not e2e" "$@"; }
+run_e2e() {
+  # one browser run at a time on this machine, shared with agentctl-core's own checks
+  local dir="${XDG_RUNTIME_DIR:-/tmp}/actl-e2e-slots-$(id -u)" slot=$((${ACTL_E2E_SLOTS:-1} - 1))
+  mkdir -p "$dir"
+  flock -w 1800 "$dir/slot.$slot" "$PY" -m pytest -q -m e2e "$@"
+}
+
+mode=${1:-fast}
+shift || true
+case "$mode" in
+  lint) run_lint ;;
+  unit) run_unit "$@" ;;
+  e2e) run_e2e "$@" ;;
+  fast) run_lint; run_unit "$@" ;;
+  *) echo "usage: scripts/check lint|unit|e2e|fast [pytest args]" >&2; exit 2 ;;
+esac
+echo "check $mode: ok"

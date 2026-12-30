@@ -1,0 +1,5 @@
+#!/bin/sh
+# Writes down how it was started, when a test gave a file for that; else it is not to be run.
+if [ -z "$FAKE_LOG" ]; then echo "kitty: no window is opened in tests" >&2; exit 97; fi
+python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' kitty "$@" >> "$FAKE_LOG"
+exit "${FAKE_KITTY_EXIT:-0}"
