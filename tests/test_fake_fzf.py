@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 import pytest
-from agentctl_core.testing.web import PERSON
+from orberad.testing.web import PERSON
 
 import data
 
@@ -54,7 +54,7 @@ def test_without_fzf_the_message_names_the_list(picker, tmp_path):
     done = picker("", "--here", PATH=str(tmp_path / "empty"))
     assert done.returncode == 1
     assert (
-        "the picker needs fzf 0.54 or newer (found: none). Without it: actl tmux-launcher list"
+        "the picker needs fzf 0.54 or newer (found: none). Without it: orberad tmux-launcher list"
         in done.stderr
     )
 
@@ -63,7 +63,7 @@ def test_an_old_fzf_is_named(picker):
     done = picker("", "--here", FAKE_FZF_VERSION="0.40.0 (old)")
     assert done.returncode == 1
     assert "the picker needs fzf 0.54 or newer (found: 0.40.0)" in done.stderr
-    assert "actl tmux-launcher list" in done.stderr
+    assert "orberad tmux-launcher list" in done.stderr
 
 
 def test_every_binding_runs(picker):
@@ -84,7 +84,7 @@ def test_every_binding_runs(picker):
 def test_the_run_directory_and_the_fetcher_are_gone(picker, tmp_path):
     done = picker("q", "--here")
     assert done.returncode == 0, done.stderr
-    assert list(tmp_path.glob("actl-tmux-launcher-*")) == []
+    assert list(tmp_path.glob("orberad-tmux-launcher-*")) == []
     mine = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True, check=True).stdout
     assert str(tmp_path) not in "\n".join(t for t in mine.splitlines() if "_fetch" in t)
 

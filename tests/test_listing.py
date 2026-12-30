@@ -7,10 +7,10 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
-from agentctl_core.hosts.inventory import HostConf
+from orberad.hosts.inventory import HostConf
 
 import data
-from actl_tmux_launcher import listing
+from orberad_tmux_launcher import listing
 
 
 def conf(**how) -> HostConf:
@@ -54,7 +54,7 @@ def test_broken_lines_and_sockets_are_dropped():
     ],
 )
 def test_what_another_machine_answers(monkeypatch, answer, status, said):
-    from agentctl_core.hosts import transport
+    from orberad.hosts import transport
 
     called = SimpleNamespace(run=lambda *a, **k: answer)
     monkeypatch.setattr(transport, "get", lambda conf: called)
@@ -94,8 +94,8 @@ def test_the_program_is_constant():
 
 
 def test_sockets(tmp_path):
-    from agentctl_core.kernel import config
-    from agentctl_core.kernel.paths import Paths
+    from orberad.kernel import config
+    from orberad.kernel.paths import Paths
 
     paths = Paths.from_env()
     record = SimpleNamespace(host="box2", tmux=SimpleNamespace(socket="/run/own"))

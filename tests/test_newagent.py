@@ -7,10 +7,10 @@ import shlex
 import shutil
 
 import pytest
-from agentctl_core.hosts.inventory import HostConf
-from agentctl_core.model.lifecycle import Session, StartOptions
+from orberad.hosts.inventory import HostConf
+from orberad.model.lifecycle import Session, StartOptions
 
-from actl_tmux_launcher import newagent
+from orberad_tmux_launcher import newagent
 
 NOW = 1_900_000_000.0
 
@@ -59,7 +59,7 @@ def test_suggestions_and_plan():
         "new",
         {"kind": "fake", "tmux_session": "builds", "resume": "s", "cwd": "/a"},
     )
-    assert newagent.tmux_rows(["builds"], "actl-logs")[1]["value"] == "builds"
+    assert newagent.tmux_rows(["builds"], "orberad-logs")[1]["value"] == "builds"
 
 
 def test_the_flow_starts_a_fake_agent(world):
@@ -164,7 +164,7 @@ def test_the_flow_with_given_answers(world):
 
 def test_the_person_reads_what_is_waited_for(world, monkeypatch, capsys):
     """A slow machine is named before each time it is asked, not after."""
-    from agentctl_core.hosts import route
+    from orberad.hosts import route
 
     shown, real = [], route.start_options
 

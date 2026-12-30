@@ -10,15 +10,15 @@ import time
 from pathlib import Path
 
 import pytest
-from agentctl_core.testing.tmux import wait_for
+from orberad.testing.tmux import wait_for
 
 import data
-from actl_tmux_launcher.ui import rundir
-from world import ACTL
+from orberad_tmux_launcher.ui import rundir
+from world import ORBERAD
 
 
 def runs(world) -> list[Path]:
-    return list(world.root.parent.glob("actl-tmux-launcher-*"))
+    return list(world.root.parent.glob("orberad-tmux-launcher-*"))
 
 
 def left(world) -> list[str]:
@@ -75,7 +75,7 @@ def test_a_tmux_that_ends_while_the_picker_is_open(opened):
 
 
 def test_two_pickers_do_not_share_a_directory(opened):
-    command = shlex.join([*ACTL, "tmux-launcher", "--agents"]) + "; echo ENDED-$?; sleep 600"
+    command = shlex.join([*ORBERAD, "tmux-launcher", "--agents"]) + "; echo ENDED-$?; sleep 600"
     opened.screen.run("new-session", "-d", "-x", "160", "-y", "40", "-s", "other", command)
     wait_for(lambda: len(runs(opened)) == 2, timeout=20)
     for run in runs(opened):
@@ -92,7 +92,7 @@ def test_two_pickers_do_not_share_a_directory(opened):
 
 @pytest.mark.parametrize("words", [("_fetch",), ("_preview", "a-000000000000")])
 def test_the_inner_commands_alone_say_what_they_are(world, words):
-    done = world.actl("tmux-launcher", *words)
+    done = world.orberad("tmux-launcher", *words)
     assert done.returncode != 0 and "Traceback" not in done.stderr
     assert "called by the open picker only" in done.stderr
 
@@ -127,7 +127,7 @@ def test_a_slow_machine_does_not_hold_the_others(world):
     slow.chmod(0o755)
     world.config('[[hosts]]\nname = "box9"\nssh = "box9.example"\n', "40-host.toml")
     world.own.run("-f", "/dev/null", "new-session", "-d", "-s", "builds", "sleep 600")
-    world.start(ACTL_SSH_BIN=str(slow))
+    world.start(ORBERAD_SSH_BIN=str(slow))
     started = time.monotonic()
     world.see("builds")
     world.see("waiting: box9")

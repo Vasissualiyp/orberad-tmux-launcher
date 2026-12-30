@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 
 import data
-from actl_tmux_launcher.ui import rundir
+from orberad_tmux_launcher.ui import rundir
 
-pytest_plugins = ["agentctl_core.testing.isolation"]
+pytest_plugins = ["orberad.testing.isolation"]
 
 FAKES = data.REPO / "tests" / "fakes"
 REAL_TMUX = shutil.which("tmux")  # found now: the tests put a refusing stub on PATH
@@ -23,8 +23,8 @@ REAL_TMUX = shutil.which("tmux")  # found now: the tests put a refusing stub on 
 def _own_context(isolated, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Core's context otherwise stays from the test before. No real kitty or hyprctl, and no
     default tmux server of the person."""
-    from agentctl_core.agents import records
-    from agentctl_core.testing.agents import make_context
+    from orberad.agents import records
+    from orberad.testing.agents import make_context
 
     # only these two: the stand-in fzf of the same directory is for the tests that ask for it
     stubs = tmp_path / "stubs"
@@ -55,14 +55,14 @@ def run_dir(tmp_path: Path) -> rundir.Run:
     for position, item in enumerate(data.hosts()):
         run.write(f"hosts/{position}.json", item)
     run.write("fleet.json", data.fleet())
-    run.write("run.json", {"actl": [sys.executable, "-c", "pass"], "tmux_bin": "tmux"})
+    run.write("run.json", {"orberad": [sys.executable, "-c", "pass"], "tmux_bin": "tmux"})
     return run
 
 
 @pytest.fixture
 def home(isolated):
-    """The test's ACTL_HOME, with this plugin loaded by path."""
-    from agentctl_core.testing.plugins import home_with
+    """The test's ORBERAD_HOME, with this plugin loaded by path."""
+    from orberad.testing.plugins import home_with
 
     return home_with(data.REPO, isolated)
 

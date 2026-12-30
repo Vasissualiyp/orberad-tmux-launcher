@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "actl-tmux-launcher"
+name = "orberad-tmux-launcher"
 dynamic = ["version"]
 description = "Pick any tmux session or agent in the terminal, and open it or go to its window."
 readme = "README.md"
@@ -16,10 +16,10 @@ dependencies = []
 dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff==0.17.4"]
 
 [tool.hatch.version]
-path = "src/actl_tmux_launcher/__init__.py"
+path = "src/orberad_tmux_launcher/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/actl_tmux_launcher"]
+packages = ["src/orberad_tmux_launcher"]
 
 [tool.ruff]
 line-length = 100

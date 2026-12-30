@@ -1,9 +1,9 @@
 # For other plugins
 
-The point `tmux-launcher.openers` takes an `actl_tmux_launcher.openers.Opener`:
+The point `tmux-launcher.openers` takes an `orberad_tmux_launcher.openers.Opener`:
 
 ```python
-from actl_tmux_launcher.openers import Opener
+from orberad_tmux_launcher.openers import Opener
 
 
 def show(job):

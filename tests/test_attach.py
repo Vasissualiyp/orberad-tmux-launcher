@@ -7,13 +7,13 @@ import shlex
 from dataclasses import replace
 
 import pytest
-from agentctl_core.kernel.errors import TmuxError
-from agentctl_core.testing.tmux import wait_for
-from agentctl_core.tmux.server import TmuxServer
+from orberad.kernel.errors import TmuxError
+from orberad.testing.tmux import wait_for
+from orberad.tmux.server import TmuxServer
 
 import data
-from actl_tmux_launcher import follow, listing, openers, places
-from actl_tmux_launcher.ui import rundir, tree
+from orberad_tmux_launcher import follow, listing, openers, places
+from orberad_tmux_launcher.ui import rundir, tree
 
 NAMES = [*(n for n in data.HOSTILE if "\x1b" not in n and "\t" not in n and "\n" not in n),
          "builds", "a b", "semi;"]  # fmt: skip
@@ -39,7 +39,7 @@ def clients(server) -> list[str]:
 
 
 def found(server) -> list[dict]:
-    from agentctl_core.hosts.inventory import HostConf
+    from orberad.hosts.inventory import HostConf
 
     conf = HostConf(name="box1", local=True, tmux_socket=str(server.socket))
     return listing.read_host(conf, [str(server.socket)], tmux_bin=server.tmux_bin)["sessions"]
@@ -106,19 +106,19 @@ def test_in_the_same_server_it_switches_and_in_another_it_nests(capsys):
 
 
 def test_another_machine_through_ssh(isolated, monkeypatch):
-    from agentctl_core.hosts.inventory import HostConf
-    from agentctl_core.kernel.errors import Refused
+    from orberad.hosts.inventory import HostConf
+    from orberad.kernel.errors import Refused
 
     conf = HostConf(name="box2", ssh="box2")
     monkeypatch.setattr(places, "_conf", lambda host: conf)
-    monkeypatch.delenv("ACTL_SSH_BIN", raising=False)
+    monkeypatch.delenv("ORBERAD_SSH_BIN", raising=False)
     target = openers.Target("box2", False, "/run/t/s", "a b;", window=0, pane="%1")
     argv = places.attach_argv(target, here=False, env={}, tmux_bin="tmux")
     assert argv[:6] == ["env", "TERM=xterm-256color", "ssh", "-t", "--", "box2"]
     words = shlex.split(argv[6])
     assert words[:4] == ["tmux", "-u", "-S", "/run/t/s"]
     assert words[-1] == "=a b;:" and ";" in words
-    from agentctl_core.hosts import transport
+    from orberad.hosts import transport
 
     monkeypatch.setattr(transport, "get", lambda conf: object())
     far = HostConf(name="box3", transport="ssh-gateways")
@@ -127,7 +127,7 @@ def test_another_machine_through_ssh(isolated, monkeypatch):
 
 
 def test_new_session_names_and_a_machine_without_tmux():
-    from agentctl_core.hosts.inventory import HostConf
+    from orberad.hosts.inventory import HostConf
 
     assert places.new_session_name("2", {"2-0", "2-2"}) == "2-1"
     conf = HostConf(name="box3", ssh="box3", number="3", tmux=False)
@@ -137,7 +137,7 @@ def test_new_session_names_and_a_machine_without_tmux():
 
 
 def test_a_new_session_in_the_server_one_is_in_switches_to_it():
-    from agentctl_core.hosts.inventory import HostConf
+    from orberad.hosts.inventory import HostConf
 
     usual = f"/run/t/tmux-{os.getuid()}/default"
     env = {"TMUX": f"{usual},1,0", "TMUX_TMPDIR": "/run/t"}
@@ -158,16 +158,16 @@ def test_core_attach_gives_our_command(world):
     world.agent("deploy", "draw the release chart", "done")
     world.config('[attach]\nopener = "tmux-launcher"\n', "60-attach.toml")
     ref = world.agents()["draw the release chart"]["ref"]
-    done = world.actl("attach", ref, "--print")
+    done = world.orberad("attach", ref, "--print")
     assert done.returncode == 0, done.stderr
     assert "tmux-launcher attach" in done.stdout
-    refused = world.actl("tmux-launcher", "attach", ref)
+    refused = world.orberad("tmux-launcher", "attach", ref)
     assert refused.returncode == 1 and "no terminal to attach in" in refused.stderr
 
 
 def test_attach_by_place_needs_a_real_one(world):
     world.own.run("-f", "/dev/null", "new-session", "-d", "-s", "builds", "sleep 60")
-    done = world.actl("tmux-launcher", "attach", "box1", "builds", "7")
+    done = world.orberad("tmux-launcher", "attach", "box1", "builds", "7")
     assert done.returncode != 0 and "there is no builds:7" in done.stderr
-    done = world.actl("tmux-launcher", "attach", "--here", "box1", "builds")
+    done = world.orberad("tmux-launcher", "attach", "--here", "box1", "builds")
     assert "there is no terminal to attach in" in done.stderr

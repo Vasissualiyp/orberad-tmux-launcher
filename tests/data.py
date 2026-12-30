@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-# read at import: core's test isolation later clears the ACTL_* variables
-SHOTS = os.environ.get("ACTL_SHOTS")
+# read at import: core's test isolation later clears the ORBERAD_* variables
+SHOTS = os.environ.get("ORBERAD_SHOTS")
 REPO = Path(__file__).resolve().parents[1]
 T = 1_900_000_000.0  # a time in 2030
 

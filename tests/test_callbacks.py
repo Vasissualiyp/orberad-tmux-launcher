@@ -11,19 +11,19 @@ import sys
 import time
 
 import pytest
-from agentctl_core.testing.tmux import wait_for
+from orberad.testing.tmux import wait_for
 
 import data
-from actl_tmux_launcher.ui import clean, rundir, tree, vim
+from orberad_tmux_launcher.ui import clean, rundir, tree, vim
 
-CB = str(data.REPO / "src" / "actl_tmux_launcher" / "ui" / "cb.py")
+CB = str(data.REPO / "src" / "orberad_tmux_launcher" / "ui" / "cb.py")
 
 
 @pytest.fixture
 def cb(run_dir, tmp_path):
-    log = tmp_path / "actl.log"
-    fake = [sys.executable, str(data.REPO / "tests" / "fakes" / "actl.py"), str(log)]
-    run_dir.write("run.json", {"actl": fake, "tmux_bin": "tmux", "assistant": True})
+    log = tmp_path / "orberad.log"
+    fake = [sys.executable, str(data.REPO / "tests" / "fakes" / "orberad.py"), str(log)]
+    run_dir.write("run.json", {"orberad": fake, "tmux_bin": "tmux", "assistant": True})
 
     def run(*args, env=None, stdin=""):
         done = subprocess.run(
@@ -57,7 +57,9 @@ def test_rows_and_refreshed(cb):
     out = cb("rows")
     assert all(line.count("\t") == 1 for line in out.splitlines())
     assert cb("rows", env={"FZF_QUERY": "notes"}).count("\n") < out.count("\n")
-    assert cb("refreshed").startswith('reload(sh "$ACTL_TMUX_LAUNCHER_RUN/c" rows)+change-header:')
+    assert cb("refreshed").startswith(
+        'reload(sh "$ORBERAD_TMUX_LAUNCHER_RUN/c" rows)+change-header:'
+    )
 
 
 def test_page_and_toggles(cb):
@@ -121,7 +123,7 @@ def test_normal_mode_keys(cb):
 def test_the_scroll_probe_restores_the_view(cb):
     cb("vim", "H", env={"FZF_LINES": "13", "FZF_MATCH_COUNT": "100", "FZF_POS": "50"})
     step = cb.dir.path / "vim-step.sh"
-    env = {**os.environ, "FZF_POS": "49", "ACTL_TMUX_LAUNCHER_RUN": str(cb.dir.path)}
+    env = {**os.environ, "FZF_POS": "49", "ORBERAD_TMUX_LAUNCHER_RUN": str(cb.dir.path)}
     out = subprocess.run(
         ["sh", str(step)], env=env, capture_output=True, text=True, check=True
     ).stdout
@@ -130,11 +132,11 @@ def test_the_scroll_probe_restores_the_view(cb):
 
 def test_keys_help(cb):
     assert "ask the assistant" in cb("keys") and "x x" in cb("keys")
-    cb.dir.write("run.json", {"actl": ["true"], "assistant": False})
+    cb.dir.write("run.json", {"orberad": ["true"], "assistant": False})
     assert "ask the assistant" not in cb("keys")
 
 
-def test_mark_changes_the_row_at_once_and_runs_actl(cb):
+def test_mark_changes_the_row_at_once_and_runs_orberad(cb):
     cb.dir.set_mode(page="agents")
     token = token_of(cb.dir, "count the spare")
     assert cb("vim", "d", token).startswith("reload(")
@@ -146,7 +148,7 @@ def test_mark_changes_the_row_at_once_and_runs_actl(cb):
 
 def test_a_failed_mark_rolls_back(cb):
     token = token_of(cb.dir, "count the spare")
-    cb("vim", "z", token, env={"ACTL_FAKE_FAIL": "mark"})
+    cb("vim", "z", token, env={"ORBERAD_FAKE_FAIL": "mark"})
     wait_for((cb.dir.path / "wanted").exists)
     assert word_of(cb.dir, "box1/fake-ddddd") == "working"
 
@@ -183,7 +185,7 @@ def test_x_twice_ends_an_agent(cb):
 def test_a_failed_kill_brings_the_row_back(cb):
     cb.dir.set_mode(page="agents")
     token = token_of(cb.dir, "count the spare")
-    env = {"ACTL_FAKE_FAIL": "kill"}
+    env = {"ORBERAD_FAKE_FAIL": "kill"}
     cb("vim", "x", token, env=env)
     cb("vim", "x", token, env=env)
     wait_for((cb.dir.path / "wanted").exists)
@@ -286,7 +288,7 @@ def test_no_callback_imports_core(cb):
         "sys.argv = [sys.argv[1], *sys.argv[2:]]\n"
         "try:\n    runpy.run_path(sys.argv[0], run_name='__main__')\n"
         "except SystemExit:\n    pass\n"
-        "bad = [m for m in sys.modules if m.startswith('agentctl_core')]\n"
+        "bad = [m for m in sys.modules if m.startswith('orberad')]\n"
         "assert not bad, bad\n"
     )
     cb.dir.set_mode(page="agents")

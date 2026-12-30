@@ -6,13 +6,13 @@ An opener shows a session. They are tried in the order of `openers` until one wo
 you are in.
 
 - `hyprland` focuses a window that already shows the session.
-- `kitty` opens a new window with the class `actl-tmux-launcher`.
+- `kitty` opens a new window with the class `orberad-tmux-launcher`.
 - `command` runs your `open_command`.
 
 To have those windows float in Hyprland, add a rule of your own (check the syntax of your Hyprland version):
 
 ```
-windowrule = float, class:^(actl-tmux-launcher)$
+windowrule = float, class:^(orberad-tmux-launcher)$
 ```
 
 Another terminal needs only a setting. One word must be exactly `{attach}`, and `{title}` may appear in the others:
@@ -24,14 +24,14 @@ open_command = ["foot", "--title", "{title}", "{attach}"]
 
 With `open_command` set and no `openers` given, the order is `["hyprland", "command"]`.
 
-To make `actl attach REF` of agentctl use these openers:
+To make `orberad attach REF` of Orberad use these openers:
 
 ```toml
 [attach]
 opener = "tmux-launcher"
 ```
 
-`actl attach --here` does not reach an opener. Use `actl tmux-launcher attach --here REF`.
+`orberad attach --here` does not reach an opener. Use `orberad tmux-launcher attach --here REF`.
 
 ## Your own drawings
 
@@ -47,12 +47,12 @@ text = """
 ```
 
 At most 30 lines of 80 columns. Colour escape codes are kept, every other control sequence is removed.
-`actl tmux-launcher art box1` shows the result and the path of the file.
+`orberad tmux-launcher art box1` shows the result and the path of the file.
 
 ## Renaming
 
-`actl rn` renames only windows and sessions whose name is a number or the name of a shell or tool. It reads your own
-tmux servers, never the one agentctl runs its agents on. It prints the plan and asks before it changes anything
+`orberad rn` renames only windows and sessions whose name is a number or the name of a shell or tool. It reads your own
+tmux servers, never the one Orberad runs its agents on. It prints the plan and asks before it changes anything
 (`-n` only prints, `-y` applies). Without a terminal and without `-y` it only prints.
 
 The names come from the directories of the panes. With a model set up, the model proposes names too:

@@ -7,10 +7,10 @@ import shlex
 import shutil
 
 import pytest
-from agentctl_core.testing.tmux import wait_for
+from orberad.testing.tmux import wait_for
 
-from actl_tmux_launcher.ui import base, rundir
-from world import ACTL
+from orberad_tmux_launcher.ui import base, rundir
+from world import ORBERAD
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def only(world) -> dict:
 
 
 def as_variable(world):
-    world.start("--agents", ACTL_AGENT="unknown")
+    world.start("--agents", ORBERAD_AGENT="unknown")
 
 
 def under_a_harness(world, session: str, inner: str) -> None:
@@ -33,14 +33,14 @@ def under_a_harness(world, session: str, inner: str) -> None:
     harness = world.root / "claude"
     if not harness.exists():
         harness.symlink_to(shutil.which("sh"))
-    command = shlex.join([str(harness), "-c", f"unset ACTL_AGENT; {inner}; sleep 600"])
+    command = shlex.join([str(harness), "-c", f"unset ORBERAD_AGENT; {inner}; sleep 600"])
     world.screen.run("-f", "/dev/null", "new-session", "-d", "-x", "160", "-y", "40",
                      "-s", session, command)  # fmt: skip
     world.screen.run("set-option", "-s", "escape-time", "10")
 
 
 def as_child_of_a_harness(world):
-    picker = shlex.join([*ACTL, "tmux-launcher", "--agents"])
+    picker = shlex.join([*ORBERAD, "tmux-launcher", "--agents"])
     under_a_harness(world, "screen", f"{picker}; echo ENDED-$?")
 
 
@@ -59,7 +59,7 @@ def test_kill_answer_and_bulk_are_refused(asking, start):
     wait_for(lambda: "builds" in world.cursor())  # the row came back
     world.keys("C-s")
     world.see("enter to close")
-    assert "an agent cannot run `actl answer`" in world.shown()
+    assert "an agent cannot run `orberad answer`" in world.shown()
     world.keys("Enter")
     world.see("vim/agents> ")
     world.keys("B")
@@ -90,7 +90,7 @@ def test_a_callback_called_by_an_agent_is_not_the_person_of_the_open_picker(aski
     card = only(world)
     world.start("--agents")
     world.see("+ new agent")
-    (path,) = world.root.parent.glob("actl-tmux-launcher-*")
+    (path,) = world.root.parent.glob("orberad-tmux-launcher-*")
     run = rundir.Run(path)
     call = f"sh {path}/c"
     ident = base.token("a", card["ref"])

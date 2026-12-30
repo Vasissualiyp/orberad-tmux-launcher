@@ -8,10 +8,10 @@ import subprocess
 import sys
 
 import pytest
-from agentctl_core.testing.plugins import boot_with, make_tree
+from orberad.testing.plugins import boot_with, make_tree
 
 import data
-from actl_tmux_launcher import hypr, openers, settings
+from orberad_tmux_launcher import hypr, openers, settings
 
 TARGET = openers.Target("box2", False, "/run/t/default", "deploy", window=0, pane="%5")
 JOB = openers.Job(TARGET, "box2: deploy", ("ssh", "-t", "--", "box2", "tmux attach"))
@@ -45,7 +45,7 @@ def desk(isolated, tmp_path, monkeypatch):
 def booted_with(isolated, *trees):
     """Boot as a command does, so that the openers of the points are the known ones."""
     booted = boot_with([*trees, data.REPO] if trees else data.REPO, home=isolated)
-    kept = sys.modules["actl_tmux_launcher.settings"].registered()
+    kept = sys.modules["orberad_tmux_launcher.settings"].registered()
     kept.booted = booted
     return booted
 
@@ -59,7 +59,7 @@ def test_kitty_opens_one_window(desk, isolated):
     assert openers.show(JOB, ("hyprland", "kitty"), here=False) == 0
     (words,) = kitty_calls(desk)
     assert words == [
-        "kitty", "-o", "confirm_os_window_close=0", "--class=actl-tmux-launcher",
+        "kitty", "-o", "confirm_os_window_close=0", "--class=orberad-tmux-launcher",
         "--title=box2: deploy", *JOB.attach,
     ]  # fmt: skip
 
@@ -71,8 +71,8 @@ def test_hyprland_focuses_instead_of_opening(desk, isolated, monkeypatch):
          "tmux -u -S /run/t/default attach-session -t '=deploy:'"]
     )  # fmt: skip
     try:
-        monkeypatch.setattr("actl_tmux_launcher.places.destination", lambda host: "box2")
-        monkeypatch.setattr("actl_tmux_launcher.places.run_tmux", lambda *a: (0, ""))
+        monkeypatch.setattr("orberad_tmux_launcher.places.destination", lambda host: "box2")
+        monkeypatch.setattr("orberad_tmux_launcher.places.run_tmux", lambda *a: (0, ""))
         desk.windows({"address": ADDRESS, "pid": helper.pid, "at": [10, 20], "size": [100, 50]})
         assert openers.show(JOB, ("hyprland", "kitty"), here=False) == 0
     finally:
@@ -184,7 +184,7 @@ def test_an_unknown_id_is_skipped(desk, isolated):
     booted_with(isolated)
     order = settings.registered().settings().openers
     assert openers.show(JOB, order, here=False) == 0
-    from actl_tmux_launcher import doctor
+    from orberad_tmux_launcher import doctor
 
     assert "no plugin adds the opener nothing" in doctor.check()["detail"]
 
@@ -195,7 +195,7 @@ def test_another_plugin_adds_an_opener(desk, isolated, tmp_path):
         "    id = owner = 'zzz-desk'\n"
         "    optional = ('tmux-launcher',)\n\n"
         "    def register(self, api):\n"
-        "        from actl_tmux_launcher.openers import Opener\n"
+        "        from orberad_tmux_launcher.openers import Opener\n"
         "        shown = lambda job: print(job.title) or True\n"
         "        item = Opener('desk', 'my desk', lambda: '', shown)\n"
         "        api.points.contribute('tmux-launcher.openers', item)\n"
@@ -224,7 +224,7 @@ def test_a_session_of_this_machine_is_found_by_its_terminal(desk, isolated, monk
         told.append(words[0])
         return 0, "\n".join(clients) if words[0] == "list-clients" else ""
 
-    monkeypatch.setattr("actl_tmux_launcher.places.run_tmux", run_tmux)
+    monkeypatch.setattr("orberad_tmux_launcher.places.run_tmux", run_tmux)
     desk.windows({"address": ADDRESS, "pid": helper.pid})
     try:
         assert openers.show(job, ("hyprland", "kitty"), here=False) == 0

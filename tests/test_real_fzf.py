@@ -9,9 +9,9 @@ import time
 from pathlib import Path
 
 import pytest
-from agentctl_core.kernel.errors import TmuxError
-from agentctl_core.testing.tmux import wait_for
-from agentctl_core.tmux.server import TmuxServer
+from orberad.kernel.errors import TmuxError
+from orberad.testing.tmux import wait_for
+from orberad.tmux.server import TmuxServer
 
 import data
 
@@ -45,7 +45,7 @@ def test_typing_a_number_and_enter_attaches(busy):
     busy.see("vim> ")
     busy.go_to("logs")
     busy.keys("Enter")
-    busy.see("[actl-")  # the status line of the attached session
+    busy.see("[orberad-")  # the status line of the attached session
 
 
 def test_mark_kill_group_fold_reply(busy):
@@ -83,7 +83,7 @@ def test_mark_kill_group_fold_reply(busy):
 
 
 def test_alt_v_moves_an_agent_to_a_group(busy):
-    assert busy.actl("group", "new", "Reports").returncode == 0
+    assert busy.orberad("group", "new", "Reports").returncode == 0
     busy.start("--agents")
     busy.see("+ new agent")
     busy.go_to("draw the release")
@@ -130,7 +130,7 @@ def test_a_hidden_preview_stays_hidden(busy):
 
 def test_the_first_search_is_there_at_once(busy):
     busy.start("--query", "logs")
-    busy.see("actl-")
+    busy.see("orberad-")
     screen = busy.shown()
     assert ":logs" in screen and "fake:deploy" not in screen
     wait_for(lambda: ":logs" in busy.cursor())
@@ -195,7 +195,7 @@ def test_hostile_names_and_titles_stay_text_on_the_screen(world):
     cwd = world.root / "rack"
     cwd.mkdir()
     for prompt in data.HOSTILE[:4]:
-        world.actl("new", "--kind", "fake", "-C", str(cwd), prompt, ACTL_AGENT="")
+        world.orberad("new", "--kind", "fake", "-C", str(cwd), prompt, ORBERAD_AGENT="")
     world.start()
     world.see("plain")
     for keys in ((), ("C-l",), ("C-l",)):

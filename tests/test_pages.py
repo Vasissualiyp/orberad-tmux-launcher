@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 import data
-from actl_tmux_launcher.ui import agents, base, clean, keys, rundir, tree
+from orberad_tmux_launcher.ui import agents, base, clean, keys, rundir, tree
 
 
 def _state(run, **mode):
@@ -32,7 +32,7 @@ def test_the_list_is_as_wide_as_its_place(monkeypatch):
     for columns, preview, wide in ((160, "auto", 76), (140, "auto", 136), (70, "auto", 66),
                                    (140, "right", 66), (200, "down", 196)):  # fmt: skip
         _wide(monkeypatch, columns)
-        monkeypatch.setenv("ACTL_TMUX_LAUNCHER_PREVIEW", preview)
+        monkeypatch.setenv("ORBERAD_TMUX_LAUNCHER_PREVIEW", preview)
         assert base.list_width() == wide, (columns, preview)
 
 
@@ -142,7 +142,7 @@ def test_glyphs_are_the_ones_core_prints(home):
     import sys
 
     out = subprocess.run(
-        [sys.executable, "-P", "-m", "agentctl_core", "--json", "symbols"],
+        [sys.executable, "-P", "-m", "orberad", "--json", "symbols"],
         capture_output=True,
         text=True,
         check=True,
@@ -153,7 +153,7 @@ def test_glyphs_are_the_ones_core_prints(home):
 
 
 def test_the_first_screen_is_already_searched(run_dir):
-    from actl_tmux_launcher import picker
+    from orberad_tmux_launcher import picker
 
     picker.first_screen(run_dir, "notes")
     shown = (run_dir.path / "initial").read_text()
@@ -162,9 +162,9 @@ def test_the_first_screen_is_already_searched(run_dir):
 
 def test_the_last_run_is_the_first_screen(run_dir, isolated, tmp_path):
     """What the last run knew is shown again, marked as asked, and any reading replaces it."""
-    from agentctl_core.testing.plugins import boot_with
+    from orberad.testing.plugins import boot_with
 
-    from actl_tmux_launcher import collect
+    from orberad_tmux_launcher import collect
 
     booted = boot_with(data.REPO, home=isolated)
     collect.save_last(booted.paths, run_dir)
@@ -179,9 +179,9 @@ def test_the_last_run_is_the_first_screen(run_dir, isolated, tmp_path):
 
 
 def test_machines_without_a_colour_get_different_ones():
-    from agentctl_core.hosts.inventory import HostConf
+    from orberad.hosts.inventory import HostConf
 
-    from actl_tmux_launcher.collect import host_colour
+    from orberad_tmux_launcher.collect import host_colour
 
     confs = [HostConf(name=f"box{n}") for n in range(8)]
     assert len({host_colour(c, n) for n, c in enumerate(confs)}) == 8

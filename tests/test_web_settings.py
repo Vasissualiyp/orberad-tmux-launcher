@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import pytest
-from agentctl_core.testing import web
-from agentctl_core.testing.plugins import home_with
+from orberad.testing import web
+from orberad.testing.plugins import home_with
 
 import data
-from actl_tmux_launcher import settings
+from orberad_tmux_launcher import settings
 
 FILE_ONLY = {
     "commands": [],
@@ -26,7 +26,7 @@ def test_every_file_only_setting_is_named():
 @pytest.fixture
 def session(isolated):
     home_with(data.REPO, isolated)
-    with web.ServerProcess(env={"ACTL_HOME": str(isolated)}) as server:
+    with web.ServerProcess(env={"ORBERAD_HOME": str(isolated)}) as server:
         yield web.pair(server.url, server.pair_link)
 
 

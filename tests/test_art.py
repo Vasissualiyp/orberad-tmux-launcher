@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from actl_tmux_launcher import art
-from actl_tmux_launcher.ui import clean
+from orberad_tmux_launcher import art
+from orberad_tmux_launcher.ui import clean
 
 
 def test_the_default_names_the_machine():
@@ -35,13 +35,13 @@ def test_limits_and_broken_files(tmp_path):
 
 
 def test_the_command_and_the_doctor(world):
-    done = world.actl("tmux-launcher", "art")
+    done = world.orberad("tmux-launcher", "art")
     assert (
         done.returncode == 0 and "box1" in done.stdout and "tmux-launcher-art.toml" in done.stdout
     )
-    assert world.actl("tmux-launcher", "art", "box9").returncode == 1
+    assert world.orberad("tmux-launcher", "art", "box9").returncode == 1
     path = world.home / "config" / "tmux-launcher-art.toml"
     if path.parent.is_dir():
         path.write_text("nope [")
-        out = world.actl("doctor").stdout
+        out = world.orberad("doctor").stdout
         assert "tmux-launcher" in out and "the art file is not TOML" in out

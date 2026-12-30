@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 import data
-from actl_tmux_launcher.ui import base, clean
+from orberad_tmux_launcher.ui import base, clean
 
 
 @pytest.mark.parametrize("text", data.HOSTILE)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from agentctl_core.kernel.paths import Paths
-from agentctl_core.testing.plugins import boot_with, contract, home_with, make_tree, report_of
+from orberad.kernel.paths import Paths
+from orberad.testing.plugins import boot_with, contract, home_with, make_tree, report_of
 
 import data
 
@@ -13,7 +13,7 @@ def _commands(booted) -> set[str]:
 
 
 def _config(home, text: str) -> None:
-    Paths.from_env({"ACTL_HOME": str(home)}).config_d.joinpath("20-words.toml").write_text(text)
+    Paths.from_env({"ORBERAD_HOME": str(home)}).config_d.joinpath("20-words.toml").write_text(text)
 
 
 def test_contract():
@@ -36,11 +36,11 @@ def test_words_can_be_dropped(isolated):
 
 def test_a_taken_word_is_reported_and_can_be_given_up(isolated, tmp_path):
     body = (
-        "from agentctl_core.kernel.contrib import CliCommand\n\n"
+        "from orberad.kernel.contrib import CliCommand\n\n"
         "class Plugin:\n"
         "    id = owner = 'aaa-other'\n\n"
         "    def register(self, api):\n"
-        "        item = CliCommand('rn', 'another rn', 'actl_aaa_other.plugin:Plugin')\n"
+        "        item = CliCommand('rn', 'another rn', 'orberad_aaa_other.plugin:Plugin')\n"
         "        api.points.contribute('core.cli', item)\n"
     )
     other = make_tree(tmp_path / "other", "aaa-other", body=body)

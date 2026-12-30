@@ -27,7 +27,7 @@ services = []
 [uses]
 network = [
   "the model server of [plugins.tmux-launcher.model] url, only when you set one",
-  "your other machines, through actl's transports and `ssh -t` for attaching",
+  "your other machines, through orberad's transports and `ssh -t` for attaching",
   "a loopback port on which fzf listens while the picker is open",
 ]
 files = [
@@ -40,4 +40,4 @@ files = [
 programs = ["tmux", "fzf", "kitty", "hyprctl", "ssh", "sh", "the program of open_command"]
 
 [entry]
-python = "actl_tmux_launcher:contributor"
+python = "orberad_tmux_launcher:contributor"

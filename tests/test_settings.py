@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 
-from agentctl_core.kernel.paths import Paths
+from orberad.kernel.paths import Paths
 
-from actl_tmux_launcher import settings
+from orberad_tmux_launcher import settings
 
 
 def _load(web=None, text=""):

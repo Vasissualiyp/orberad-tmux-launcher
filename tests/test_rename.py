@@ -1,4 +1,4 @@
-"""The rename plan, and `actl rn` against a private default tmux server and a model server."""
+"""The rename plan, and `orberad rn` against a private default tmux server and a model server."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ import sys
 from pathlib import Path
 
 import pytest
-from agentctl_core.testing.web import PERSON
+from orberad.testing.web import PERSON
 
 import data
-from actl_tmux_launcher import naming, rename, textmodel
 from fakes.model import Model
+from orberad_tmux_launcher import naming, rename, textmodel
 
 HOME = "/home/alice"
 
@@ -121,7 +121,7 @@ def test_names_and_directories_are_redacted_too():
 @pytest.fixture
 def shop(home, real_tmux_bin, tmp_path, monkeypatch):
     """A private default server (TMUX_TMPDIR) with a numbered session."""
-    monkeypatch.setenv("ACTL_TMUX_BIN", real_tmux_bin)
+    monkeypatch.setenv("ORBERAD_TMUX_BIN", real_tmux_bin)
     directory = tmp_path / "logs"
     directory.mkdir()
     socket = Path(tmp_path) / f"tmux-{os.getuid()}" / "default"
@@ -143,9 +143,9 @@ def shop(home, real_tmux_bin, tmp_path, monkeypatch):
         subprocess.run([real_tmux_bin, "-S", str(socket), "kill-server"], check=False)
 
 
-def actl(*args, stdin=""):
+def orberad(*args, stdin=""):
     """As a person would: the tests themselves may run inside an agent."""
-    env = {k: v for k, v in os.environ.items() if k != "ACTL_AGENT"}
+    env = {k: v for k, v in os.environ.items() if k != "ORBERAD_AGENT"}
     return subprocess.run(
         [sys.executable, "-P", "-c", PERSON, *args],
         input=stdin, capture_output=True, text=True, env=env, timeout=60, check=False,
@@ -153,11 +153,11 @@ def actl(*args, stdin=""):
 
 
 def test_dry_run_no_and_yes(shop):
-    done = actl("rn", "-n")
+    done = orberad("rn", "-n")
     assert done.returncode == 0, done.stderr
     assert "session 0 -> logs" in done.stdout and shop.names() == ["0"]
-    assert "dry run" in actl("rn").stdout and shop.names() == ["0"]
-    done = actl("tmux-launcher", "rename", "-y")
+    assert "dry run" in orberad("rn").stdout and shop.names() == ["0"]
+    done = orberad("tmux-launcher", "rename", "-y")
     assert done.returncode == 0 and "renamed 1 window(s), 1 session(s)" in done.stdout
     assert shop.names() == ["logs"]
 
@@ -166,21 +166,21 @@ def test_a_cycle_of_names(shop):
     other = shop.directory.parent / "docs"
     other.mkdir()
     shop("new-session", "-d", "-s", "1", "-c", str(other))
-    assert actl("rn", "-y").returncode == 0
+    assert orberad("rn", "-y").returncode == 0
     assert shop.names() == ["docs", "logs"]
 
 
 def test_two_sessions_that_want_one_name(shop):
     shop("new-session", "-d", "-s", "1", "-c", str(shop.directory))
-    assert actl("rn", "-y").returncode == 0
+    assert orberad("rn", "-y").returncode == 0
     assert shop.names() == ["logs", "logs-2"]
 
 
 def test_inside_an_agent_it_is_refused(shop):
-    env = {**os.environ, "ACTL_AGENT": "unknown"}
+    env = {**os.environ, "ORBERAD_AGENT": "unknown"}
     for words in (["rn"], ["tmux-renamer"], ["tmux-launcher", "rename"]):
         done = subprocess.run(
-            [sys.executable, "-P", "-m", "agentctl_core", *words],
+            [sys.executable, "-P", "-m", "orberad", *words],
             capture_output=True, text=True, env=env, timeout=60, check=False,
         )  # fmt: skip
         assert done.returncode == 3, (words, done.stderr)
@@ -195,7 +195,7 @@ def model():
 
 
 def configure(home, url, api="openai", more=""):
-    from agentctl_core.kernel.paths import Paths
+    from orberad.kernel.paths import Paths
 
     text = f'[plugins.tmux-launcher.model]\nurl = "{url}"\napi = "{api}"\n'
     text += f'model = "a-small-model"\n{more}'
@@ -204,7 +204,7 @@ def configure(home, url, api="openai", more=""):
 
 def test_without_a_terminal_and_a_yes_nothing_is_sent(shop, home, model):
     configure(home, model.url)
-    done = actl("rn", "-n")
+    done = orberad("rn", "-n")
     assert "never allowed" in done.stderr and model.requests == []
     assert "session 0 -> logs" in done.stdout
 
@@ -266,7 +266,7 @@ def test_the_yes_once_in_a_terminal_then_the_models_names(world, model, real_tmu
         model.answer = json.dumps(
             {"sessions": [{"session": "7", "new_name": "notes", "reason": "release"}]}
         )
-        words = [sys.executable, "-P", "-m", "agentctl_core", "rn", "-y"]
+        words = [sys.executable, "-P", "-m", "orberad", "rn", "-y"]
         world.screen.run("-f", "/dev/null", "new-session", "-d", "-x", "200", "-y", "40", "-s",
                          "screen", " ".join(words) + "; echo ENDED-$?; sleep 600")  # fmt: skip
         world.see("Send? [y/N]")
@@ -278,7 +278,7 @@ def test_the_yes_once_in_a_terminal_then_the_models_names(world, model, real_tmu
         done = subprocess.run([*server, "list-sessions", "-F", "#{session_name}"],
                               capture_output=True, text=True, check=True)  # fmt: skip
         assert done.stdout.split() == ["notes"]
-        again = actl("rn", "-n")
+        again = orberad("rn", "-n")
         assert len(model.requests) == 2, f"the yes is kept: {again.stdout} {again.stderr}"
     finally:
         subprocess.run([*server, "kill-server"], check=False)

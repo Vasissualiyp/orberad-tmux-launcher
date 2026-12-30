@@ -1,4 +1,4 @@
-"""A small real world for the picker: an ACTL_HOME with the plugin, core's `fake` agents on the
+"""A small real world for the picker: an ORBERAD_HOME with the plugin, core's `fake` agents on the
 program's own tmux server, and a private tmux server that holds the screen the picker runs on."""
 
 from __future__ import annotations
@@ -13,14 +13,14 @@ import sys
 from pathlib import Path
 
 import pytest
-from agentctl_core.kernel.paths import Paths
-from agentctl_core.testing.plugins import home_with
-from agentctl_core.testing.tmux import wait_for
-from agentctl_core.tmux.server import TmuxServer, default_server
+from orberad.kernel.paths import Paths
+from orberad.testing.plugins import home_with
+from orberad.testing.tmux import wait_for
+from orberad.tmux.server import TmuxServer, default_server
 
 import data
 
-ACTL = (sys.executable, "-P", "-m", "agentctl_core")
+ORBERAD = (sys.executable, "-P", "-m", "orberad")
 
 
 class World:
@@ -31,9 +31,9 @@ class World:
     def config(self, text: str, name: str = "50-test.toml") -> None:
         Paths.from_env().config_d.joinpath(name).write_text(text, encoding="utf-8")
 
-    def actl(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+    def orberad(self, *args: str, **env: str) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [*ACTL, *args],
+            [*ORBERAD, *args],
             env={**os.environ, **env},
             cwd=self.root,
             stdin=subprocess.DEVNULL,
@@ -44,7 +44,7 @@ class World:
         )
 
     def agents(self) -> dict[str, dict]:
-        done = self.actl("ls", "--json", "--all")
+        done = self.orberad("ls", "--json", "--all")
         assert done.returncode == 0, done.stderr
         found = json.loads(done.stdout)
         cards = found.get("agents") or found.get("cards") or []
@@ -54,7 +54,7 @@ class World:
         """Start a fake agent and wait until it is in `state`."""
         cwd = self.root / directory
         cwd.mkdir(exist_ok=True)
-        done = self.actl("new", "--kind", "fake", "-C", str(cwd), prompt, ACTL_AGENT="")
+        done = self.orberad("new", "--kind", "fake", "-C", str(cwd), prompt, ORBERAD_AGENT="")
         assert done.returncode == 0, done.stderr
         wait_for(
             lambda: any(
@@ -64,8 +64,8 @@ class World:
         )
 
     def start(self, *args: str, columns: int = 160, lines: int = 40, **env: str) -> None:
-        """`actl tmux-launcher` on the screen, as a person would run it."""
-        words = [*ACTL, "tmux-launcher", *args]
+        """`orberad tmux-launcher` on the screen, as a person would run it."""
+        words = [*ORBERAD, "tmux-launcher", *args]
         exports = [f"{k}={shlex.quote(v)}" for k, v in env.items()]
         command = " ".join(["env", *exports, shlex.join(words)]) + "; echo ENDED-$?; sleep 600"
         self.screen.run("-f", "/dev/null", "new-session", "-d", "-x", str(columns), "-y",
@@ -142,8 +142,8 @@ class World:
 def make(tmp_path: Path, monkeypatch, home: Path, screen: TmuxServer, real_tmux: str):
     if not shutil.which("fzf"):
         pytest.skip("fzf is not installed: the picker is not tested")
-    monkeypatch.setenv("ACTL_TMUX_BIN", real_tmux)
-    monkeypatch.delenv("ACTL_AGENT", raising=False)
+    monkeypatch.setenv("ORBERAD_TMUX_BIN", real_tmux)
+    monkeypatch.delenv("ORBERAD_AGENT", raising=False)
     root = tmp_path / "work"
     root.mkdir()
     home_with(data.REPO, home)
