@@ -1,5 +1,7 @@
 # orberad-tmux-launcher
 
+<img src="docs/orberad.svg" align="right" width="72" alt="The logo of Orberad">
+
 One picker in the terminal for every tmux session on your machines and every agent that runs in them.
 Pick one and it opens. A plugin of [Orberad](https://github.com/Vasissualiyp/orberad).
 
