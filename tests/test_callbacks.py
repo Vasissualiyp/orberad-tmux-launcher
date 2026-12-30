@@ -288,7 +288,7 @@ def test_no_callback_imports_core(cb):
         "sys.argv = [sys.argv[1], *sys.argv[2:]]\n"
         "try:\n    runpy.run_path(sys.argv[0], run_name='__main__')\n"
         "except SystemExit:\n    pass\n"
-        "bad = [m for m in sys.modules if m.startswith('orberad')]\n"
+        "bad = [m for m in sys.modules if m.split('.')[0] == 'orberad']\n"
         "assert not bad, bad\n"
     )
     cb.dir.set_mode(page="agents")
